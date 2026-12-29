@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Knowledge Vault</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- 3D Cursor & Ambient Background Layers -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-emerald"></div>
+    <div class="ambient-orb orb-crimson"></div>
+    <div class="ambient-grid"></div>
+  </div>
+  <div id="cursor-glow" class="cursor-glow" aria-hidden="true"></div>
+  <div id="cursor-ring" class="cursor-ring" aria-hidden="true"></div>
+  <div id="cursor-dot" class="cursor-dot" aria-hidden="true"></div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ==================== AUTHENTICATION VIEW ==================== -->
+  <main id="auth-view" class="auth-view">
+    <section class="auth-card tilt-surface" data-tilt-max="10">
+      <div class="tilt-glare" aria-hidden="true"></div>
+
+      <div class="auth-brand tilt-layer-2">
+        <span class="vault-badge">PRIVATE WORKSPACE</span>
+        <h1>Personal Knowledge Vault</h1>
+        <p>Capture, organize, search, and export your private notes securely.</p>
+      </div>
+
+      <div class="auth-tabs tilt-layer-1" role="tablist">
+        <button id="tab-login" class="auth-tab active" type="button" role="tab" aria-selected="true">
+          Sign In
+        </button>
+        <button id="tab-register" class="auth-tab" type="button" role="tab" aria-selected="false">
+          Create Account
+        </button>
+      </div>
+
+      <form id="auth-form" class="auth-form tilt-layer-1" novalidate>
+        <div class="field-group">
+          <label for="auth-email">Email Address</label>
+          <input
+            id="auth-email"
+            type="email"
+            placeholder="alice@vault.local"
+            autocomplete="email"
+            required
+          />
+        </div>
+
+        <div class="field-group">
+          <label for="auth-password">Password</label>
+          <input
+            id="auth-password"
+            type="password"
+            placeholder="Enter password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <p id="auth-error" class="inline-error hidden" role="alert"></p>
+
+        <button id="auth-submit-btn" class="btn btn-primary btn-full" type="submit">
+          Enter Vault
+        </button>
+      </form>
+
+      <div class="demo-accounts tilt-layer-1">
+        <span class="demo-label">Seeded Demo Users (password: <code>password123</code>)</span>
+        <div class="demo-buttons">
+          <button type="button" class="btn btn-ghost btn-sm demo-fill-btn" data-email="alice@vault.local">
+            Use Alice (18 notes)
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm demo-fill-btn" data-email="bob@vault.local">
+            Use Bob (12 notes)
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MAIN WORKSPACE VIEW ==================== -->
+  <div id="workspace-view" class="workspace-view hidden">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark" aria-hidden="true">KV</div>
+        <div>
+          <h1 class="topbar-title">Knowledge Vault</h1>
+          <span id="user-email-display" class="topbar-user">user@vault.local</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-new-note" class="btn btn-primary" type="button">+ New Note</button>
+        <button id="btn-export-md" class="btn btn-outline" type="button" title="Export all notes as Markdown">
+          Export MD
+        </button>
+        <button id="btn-export-json" class="btn btn-outline" type="button" title="Export all notes as JSON">
+          Export JSON
+        </button>
+        <button id="btn-logout" class="btn btn-danger-ghost" type="button">Log Out</button>
+      </div>
+    </header>
+
+    <!-- 3-Column Vault Grid -->
+    <div class="vault-grid">
+      <!-- Column 1: Sidebar Filters -->
+      <aside class="sidebar panel">
+        <div class="sidebar-section">
+          <h2 class="section-label">Views</h2>
+          <nav class="nav-list" aria-label="Note views">
+            <button type="button" class="nav-item active" data-view="active">
+              <span>All Active</span>
+            </button>
+            <button type="button" class="nav-item" data-view="pinned">
+              <span>Pinned</span>
+            </button>
+            <button type="button" class="nav-item" data-view="bookmarked">
+              <span>Bookmarked</span>
+            </button>
+            <button type="button" class="nav-item" data-view="archived">
+              <span>Archived</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="sidebar-section">
+          <h2 class="section-label">Date Range</h2>
+          <div class="date-filter-grid">
+            <label class="mini-label">
+              From
+              <input id="filter-from" type="date" />
+            </label>
+            <label class="mini-label">
+              To
+              <input id="filter-to" type="date" />
+            </label>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-header-row">
+            <h2 class="section-label">Categories</h2>
+          </div>
+          <div id="category-list" class="chip-list"></div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-header-row">
+            <h2 class="section-label">Tags</h2>
+          </div>
+          <div id="tag-list" class="chip-list"></div>
+        </div>
+
+        <button id="btn-clear-filters" class="btn btn-ghost btn-full btn-sm" type="button">
+          Reset All Filters
+        </button>
+      </aside>
+
+      <!-- Column 2: Search & 3D Note Cards List -->
+      <section class="notes-column panel">
+        <div class="search-bar-wrap">
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search note titles and body..."
+            aria-label="Search notes"
+          />
+          <button id="btn-search-clear" class="btn-icon hidden" type="button" title="Clear search">
+            &times;
+          </button>
+        </div>
+
+        <div class="list-meta-bar">
+          <span id="results-count" class="results-count">0 notes</span>
+          <span id="active-filter-pill" class="active-filter-pill hidden"></span>
+        </div>
+
+        <div id="notes-list" class="notes-list" aria-live="polite"></div>
+
+        <div class="pagination-bar">
+          <button id="btn-prev-page" class="btn btn-ghost btn-sm" type="button" disabled>
+            &larr; Prev
+          </button>
+          <span id="page-indicator" class="page-indicator">Page 1 of 1</span>
+          <button id="btn-next-page" class="btn btn-ghost btn-sm" type="button" disabled>
+            Next &rarr;
+          </button>
+        </div>
+      </section>
+
+      <!-- Column 3: Active Note Editor & Related Notes -->
+      <section class="editor-column panel">
+        <form id="note-editor-form" class="editor-form" novalidate>
+          <div class="editor-header">
+            <div class="editor-status-wrap">
+              <span id="editor-mode-badge" class="mode-badge">NEW NOTE</span>
+              <span id="editor-timestamps" class="editor-timestamps">Unsaved draft</span>
+            </div>
+
+            <div class="editor-quick-toggles">
+              <button id="toggle-pin" class="toggle-chip" type="button" aria-pressed="false">
+                Pin
+              </button>
+              <button id="toggle-bookmark" class="toggle-chip" type="button" aria-pressed="false">
+                Bookmark
+              </button>
+              <button id="toggle-archive" class="toggle-chip" type="button" aria-pressed="false">
+                Archive
+              </button>
+            </div>
+          </div>
+
+          <input
+            id="note-title"
+            class="editor-title-input"
+            type="text"
+            placeholder="Note title (required)..."
+            maxlength="200"
+            required
+          />
+
+          <div class="editor-meta-row">
+            <div class="field-group">
+              <label for="note-category">Category</label>
+              <input
+                id="note-category"
+                type="text"
+                placeholder="General, Engineering, Work..."
+                maxlength="60"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="note-tags">Tags (comma-separated)</label>
+              <input
+                id="note-tags"
+                type="text"
+                placeholder="python, backend, sql"
+              />
+            </div>
+          </div>
+
+          <div class="field-group editor-body-group">
+            <label for="note-body">Content</label>
+            <textarea
+              id="note-body"
+              class="editor-body-textarea"
+              placeholder="Write your knowledge note here..."
+              rows="12"
+            ></textarea>
+          </div>
+
+          <p id="editor-error" class="inline-error hidden" role="alert"></p>
+
+          <div class="editor-footer">
+            <div class="editor-footer-left">
+              <button id="btn-save-note" class="btn btn-primary" type="submit">
+                Save Note
+              </button>
+              <button id="btn-reset-editor" class="btn btn-ghost" type="button">
+                Clear Draft
+              </button>
+            </div>
+            <button id="btn-delete-note" class="btn btn-danger hidden" type="button">
+              Delete Permanently
+            </button>
+          </div>
+        </form>
+
+        <!-- Related Notes Panel -->
+        <div id="related-section" class="related-section hidden">
+          <h3 class="section-label">Related Notes (Shared Tags &amp; Keywords)</h3>
+          <div id="related-list" class="related-list"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
